@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { Player } from "./entities/player.js";
+import { createFormation } from "./systems/formation.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -8,6 +9,7 @@ const startButton = document.getElementById("start-button");
 const gameMessage = document.getElementById("game-message");
 
 const player = new Player(canvas);
+const aliens = createFormation();
 
 // Como no original, só pode haver um tiro do jogador na tela por vez
 let projectile = null;
@@ -49,6 +51,13 @@ function update() {
 // Visual: desenha o estado atual
 function draw() {
     clearScreen();
+
+    for (const alien of aliens) {
+        if (alien.alive) {
+            alien.draw(ctx);
+        }
+    }
+
     player.draw(ctx);
 
     if (projectile) {

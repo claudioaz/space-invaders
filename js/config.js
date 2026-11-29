@@ -19,8 +19,14 @@ export const CONFIG = {
 
     ALIEN_ROWS: 5,
     ALIEN_COLUMNS: 11,
+    ALIEN_SCALE: 2,
+    ALIEN_CELL_WIDTH: 32,
+    ALIEN_CELL_HEIGHT: 28,
+    ALIEN_START_X: 48,
+    ALIEN_START_Y: 60,
 
     BACKGROUND: "#000000",
     PLAYER_COLOR: "#00ff66",
-    PROJECTILE_COLOR: "#ffffff"
+    PROJECTILE_COLOR: "#ffffff",
+    ALIEN_COLOR: "#ffffff"
 };
