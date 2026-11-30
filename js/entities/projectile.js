@@ -1,8 +1,15 @@
 import { CONFIG } from "../config.js";
 
-// Projétil disparado pela nave: sobe em linha reta até sair da tela.
+// Projétil: usado pela nave (sobe) e pelos alienígenas (desce).
+// direction: -1 = para cima, 1 = para baixo.
 export class Projectile {
-    constructor(x, y) {
+    constructor(
+        x,
+        y,
+        direction = -1,
+        color = CONFIG.PROJECTILE_COLOR,
+        speed = CONFIG.PROJECTILE_SPEED
+    ) {
         this.width = CONFIG.PROJECTILE_WIDTH;
         this.height = CONFIG.PROJECTILE_HEIGHT;
 
@@ -10,21 +17,23 @@ export class Projectile {
         this.x = x;
         this.y = y;
 
-        this.speed = CONFIG.PROJECTILE_SPEED;
+        this.direction = direction;
+        this.color = color;
+        this.speed = speed;
     }
 
-    // Move o tiro para cima a cada quadro
+    // Move o tiro a cada quadro, na direção dele
     update() {
-        this.y -= this.speed;
+        this.y += this.speed * this.direction;
     }
 
-    // Verdadeiro quando o tiro saiu completamente pelo topo
+    // Verdadeiro quando o tiro saiu completamente do canvas (topo ou base)
     isOffScreen() {
-        return this.y + this.height < 0;
+        return this.y + this.height < 0 || this.y > CONFIG.HEIGHT;
     }
 
     draw(ctx) {
-        ctx.fillStyle = CONFIG.PROJECTILE_COLOR;
+        ctx.fillStyle = this.color;
         ctx.fillRect(this.x, this.y, this.width, this.height);
     }
 }

@@ -1,7 +1,8 @@
 import { CONFIG } from "./config.js";
 import { Player } from "./entities/player.js";
 import { Formation } from "./systems/formation.js";
-import { findHitAlien } from "./systems/collision.js";
+import { findHitAlien, rectsOverlap } from "./systems/collision.js";
+import { updateLives } from "./ui/hud.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -14,6 +15,11 @@ const formation = new Formation();
 
 // Como no original, só pode haver um tiro do jogador na tela por vez
 let projectile = null;
+
+// Tiros dos alienígenas (pode haver vários ao mesmo tempo)
+let enemyProjectiles = [];
+
+let lives = CONFIG.PLAYER_LIVES;
 
 let gameRunning = false;
 
@@ -35,10 +41,55 @@ function drawWaitingScreen() {
     ctx.fillText("AGUARDANDO INÍCIO...", CONFIG.WIDTH / 2, CONFIG.HEIGHT / 2);
 }
 
+// Tela de fim de jogo (provisória: o menu de verdade vem numa etapa futura)
+function drawGameOver() {
+    ctx.fillStyle = CONFIG.PLAYER_COLOR;
+    ctx.textAlign = "center";
+
+    ctx.font = "28px monospace";
+    ctx.fillText("GAME OVER", CONFIG.WIDTH / 2, CONFIG.HEIGHT / 2);
+
+    ctx.font = "12px monospace";
+    ctx.fillText(
+        "APERTE F5 PARA JOGAR DE NOVO",
+        CONFIG.WIDTH / 2,
+        CONFIG.HEIGHT / 2 + 30
+    );
+}
+
+// Atualiza os tiros dos alienígenas: criar, mover, acertar a nave
+function updateEnemyProjectiles() {
+    const newShot = formation.tryShoot(enemyProjectiles.length);
+
+    if (newShot) {
+        enemyProjectiles.push(newShot);
+    }
+
+    for (const shot of enemyProjectiles) {
+        shot.update();
+
+        if (rectsOverlap(shot, player)) {
+            lives--;
+            updateLives(lives);
+            shot.used = true;
+        }
+    }
+
+    // Mantém só os tiros que ainda estão na tela e não acertaram a nave
+    enemyProjectiles = enemyProjectiles.filter(
+        (shot) => !shot.used && !shot.isOffScreen()
+    );
+
+    if (lives <= 0) {
+        gameRunning = false;
+    }
+}
+
 // Lógica: muda o estado do jogo
 function update() {
     player.update();
     formation.update();
+    updateEnemyProjectiles();
 
     if (projectile) {
         projectile.update();
@@ -65,6 +116,10 @@ function draw() {
     formation.draw(ctx);
     player.draw(ctx);
 
+    for (const shot of enemyProjectiles) {
+        shot.draw(ctx);
+    }
+
     if (projectile) {
         projectile.draw(ctx);
     }
@@ -76,6 +131,12 @@ function gameLoop() {
 
     update();
     draw();
+
+    // Perdeu a última vida: o loop para e aparece o fim de jogo
+    if (!gameRunning) {
+        drawGameOver();
+        return;
+    }
 
     requestAnimationFrame(gameLoop);
 }

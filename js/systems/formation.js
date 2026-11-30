@@ -1,5 +1,6 @@
 import { CONFIG } from "../config.js";
 import { Alien } from "../entities/alien.js";
+import { Projectile } from "../entities/projectile.js";
 
 // Tipo de alienígena de cada linha, de cima para baixo (como no original):
 // 1 linha de lulas, 2 de caranguejos e 2 de polvos.
@@ -12,6 +13,10 @@ function createAliens() {
     for (let row = 0; row < CONFIG.ALIEN_ROWS; row++) {
         for (let col = 0; col < CONFIG.ALIEN_COLUMNS; col++) {
             const alien = new Alien(0, 0, ROW_TYPES[row]);
+
+            // Guardamos a posição na grade para saber quem está na frente
+            alien.row = row;
+            alien.column = col;
 
             // Cada alienígena fica centralizado na sua célula da grade
             const cellX = CONFIG.ALIEN_START_X + col * CONFIG.ALIEN_CELL_WIDTH;
@@ -42,6 +47,50 @@ export class Formation {
     // Alienígenas que ainda não foram atingidos
     getAlive() {
         return this.aliens.filter((alien) => alien.alive);
+    }
+
+    // Alienígenas que podem atirar: só o da frente (o mais baixo vivo)
+    // de cada coluna, para que ninguém atire através de outro alienígena.
+    getShooters() {
+        const front = new Map();
+
+        for (const alien of this.getAlive()) {
+            const current = front.get(alien.column);
+
+            if (!current || alien.row > current.row) {
+                front.set(alien.column, alien);
+            }
+        }
+
+        return [...front.values()];
+    }
+
+    // Chamada a cada quadro: às vezes devolve um tiro novo, ou null.
+    // activeShots = quantos tiros inimigos já estão na tela.
+    tryShoot(activeShots) {
+        if (activeShots >= CONFIG.ENEMY_MAX_SHOTS) return null;
+        if (Math.random() > CONFIG.ENEMY_FIRE_CHANCE) return null;
+
+        const shooters = this.getShooters();
+
+        if (shooters.length === 0) return null;
+
+        // Sorteia um dos alienígenas da frente
+        const shooter = shooters[Math.floor(Math.random() * shooters.length)];
+
+        // O tiro sai do centro da base do alienígena
+        const x = Math.round(
+            shooter.x + (shooter.width - CONFIG.PROJECTILE_WIDTH) / 2
+        );
+        const y = shooter.y + shooter.height;
+
+        return new Projectile(
+            x,
+            y,
+            1,
+            CONFIG.ENEMY_PROJECTILE_COLOR,
+            CONFIG.ENEMY_PROJECTILE_SPEED
+        );
     }
 
     // Quadros de espera entre um passo e o próximo:

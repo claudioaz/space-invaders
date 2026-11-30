@@ -25,6 +25,10 @@ export const CONFIG = {
     ALIEN_START_X: 48,
     ALIEN_START_Y: 60,
 
+    ENEMY_PROJECTILE_SPEED: 3,
+    ENEMY_MAX_SHOTS: 3,
+    ENEMY_FIRE_CHANCE: 0.02,
+
     FORMATION_STEP_X: 4,
     FORMATION_STEP_DOWN: 16,
     FORMATION_EDGE_MARGIN: 8,
@@ -34,5 +38,6 @@ export const CONFIG = {
     BACKGROUND: "#000000",
     PLAYER_COLOR: "#00ff66",
     PROJECTILE_COLOR: "#ffffff",
-    ALIEN_COLOR: "#ffffff"
+    ALIEN_COLOR: "#ffffff",
+    ENEMY_PROJECTILE_COLOR: "#ffd400"
 };
