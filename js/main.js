@@ -23,6 +23,17 @@ let lives = CONFIG.PLAYER_LIVES;
 
 let gameRunning = false;
 
+// Tempo fixo: a lógica do jogo roda sempre a CONFIG.FPS passos por segundo,
+// em qualquer monitor (60, 120, 144 Hz...).
+const STEP_MS = 1000 / CONFIG.FPS;
+
+// Limite de tempo por quadro: se a aba ficou em segundo plano, não tentamos
+// "recuperar" todo o tempo perdido de uma vez.
+const MAX_FRAME_MS = 100;
+
+let lastTime = 0;       // instante do quadro anterior
+let accumulator = 0;    // tempo acumulado que ainda não virou passo de lógica
+
 // Pinta o fundo preto (chamada a cada quadro)
 function clearScreen() {
     ctx.fillStyle = CONFIG.BACKGROUND;
@@ -126,10 +137,27 @@ function draw() {
 }
 
 // Game Loop: roda uma vez por quadro enquanto o jogo estiver ativo
-function gameLoop() {
+// timestamp: o instante (em ms) que o navegador entrega a cada quadro
+function gameLoop(timestamp) {
     if (!gameRunning) return;
 
-    update();
+    // No primeiro quadro ainda não há "quadro anterior"
+    if (lastTime === 0) {
+        lastTime = timestamp;
+    }
+
+    // Soma o tempo que passou desde o quadro anterior
+    accumulator += Math.min(timestamp - lastTime, MAX_FRAME_MS);
+    lastTime = timestamp;
+
+    // Roda a lógica quantas vezes o tempo acumulado pedir:
+    // 60 Hz: 1 passo por quadro; 144 Hz: às vezes nenhum; 30 Hz: 2.
+    while (accumulator >= STEP_MS && gameRunning) {
+        update();
+        accumulator -= STEP_MS;
+    }
+
+    // O desenho acontece uma vez por quadro, como antes
     draw();
 
     // Perdeu a última vida: o loop para e aparece o fim de jogo
@@ -148,6 +176,10 @@ function startGame() {
     gameMessage.style.display = "none";
 
     console.log("Space Invaders iniciado!");
+
+    // Zera o relógio para o primeiro quadro não herdar tempo de antes
+    lastTime = 0;
+    accumulator = 0;
 
     requestAnimationFrame(gameLoop);
 }
