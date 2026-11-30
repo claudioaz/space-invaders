@@ -1,6 +1,7 @@
 import { CONFIG } from "./config.js";
 import { Player } from "./entities/player.js";
 import { Formation } from "./systems/formation.js";
+import { findHitAlien } from "./systems/collision.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -42,9 +43,17 @@ function update() {
     if (projectile) {
         projectile.update();
 
-        // Tiro saiu pelo topo: libera para um novo disparo
         if (projectile.isOffScreen()) {
+            // Tiro saiu pelo topo: libera para um novo disparo
             projectile = null;
+        } else {
+            // Tiro acertou um alienígena: ele some e o tiro também
+            const hitAlien = findHitAlien(projectile, formation.aliens);
+
+            if (hitAlien) {
+                hitAlien.alive = false;
+                projectile = null;
+            }
         }
     }
 }
