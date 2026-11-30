@@ -19,6 +19,9 @@ export const CONFIG = {
 
     ALIEN_ROWS: 5,
     ALIEN_COLUMNS: 11,
+    // Pontos por tipo de alienígena (0 = lula, 1 = caranguejo, 2 = polvo):
+    // quanto mais longe da nave, mais vale.
+    ALIEN_POINTS: [30, 20, 10],
     ALIEN_SCALE: 2,
     ALIEN_CELL_WIDTH: 32,
     ALIEN_CELL_HEIGHT: 28,

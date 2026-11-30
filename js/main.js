@@ -2,7 +2,8 @@ import { CONFIG } from "./config.js";
 import { Player } from "./entities/player.js";
 import { Formation } from "./systems/formation.js";
 import { findHitAlien, rectsOverlap } from "./systems/collision.js";
-import { updateLives } from "./ui/hud.js";
+import { getAlienPoints, loadHighScore, saveHighScore } from "./systems/scoring.js";
+import { updateLives, updateScore, updateHighScore } from "./ui/hud.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -20,6 +21,21 @@ let projectile = null;
 let enemyProjectiles = [];
 
 let lives = CONFIG.PLAYER_LIVES;
+
+let score = 0;
+let highScore = loadHighScore();
+
+// Soma pontos e, se passou do recorde, o recorde sobe junto e é guardado
+function addScore(points) {
+    score += points;
+    updateScore(score);
+
+    if (score > highScore) {
+        highScore = score;
+        updateHighScore(highScore);
+        saveHighScore(highScore);
+    }
+}
 
 let gameRunning = false;
 
@@ -115,6 +131,7 @@ function update() {
             if (hitAlien) {
                 hitAlien.alive = false;
                 projectile = null;
+                addScore(getAlienPoints(hitAlien));
             }
         }
     }
@@ -215,6 +232,11 @@ document.addEventListener("keyup", (event) => {
         player.movingRight = false;
     }
 });
+
+// Mostra no painel os valores iniciais (o recorde vem do navegador)
+updateScore(score);
+updateHighScore(highScore);
+updateLives(lives);
 
 startButton.addEventListener("click", startGame);
 
