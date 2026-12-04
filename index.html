@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <meta name="theme-color" content="#000000">
 
@@ -30,6 +30,11 @@
                 </div>
 
                 <div>
+                    <span>FASE</span>
+                    <strong id="wave">1</strong>
+                </div>
+
+                <div>
                     <span>LIVES</span>
                     <strong id="lives">3</strong>
                 </div>
@@ -44,23 +49,32 @@
             </canvas>
 
             <div id="game-message" class="game-message">
-                <h2>SPACE INVADERS</h2>
-                <p>PREPARE-SE PARA A INVASÃO</p>
-                <button id="start-button">START GAME</button>
+                <h2 id="menu-title">SPACE INVADERS</h2>
+                <p id="menu-text">PREPARE-SE PARA A INVASÃO</p>
+
+                <div id="menu-help" class="menu-help">
+                    <p class="help-keyboard">← → ou A D: mover</p>
+                    <p class="help-keyboard">ESPAÇO: atirar</p>
+                    <p class="help-keyboard">P ou ESC: pausar &nbsp; M: som</p>
+                    <p class="help-touch">Use os botões abaixo da tela</p>
+                    <p class="help-points">Lula 30 &nbsp; Caranguejo 20 &nbsp; Polvo 10 &nbsp; UFO ?</p>
+                </div>
+
+                <button id="start-button" type="button">START GAME</button>
             </div>
 
         </section>
 
         <footer class="game-footer">
             <p>INSERT COIN • 1 PLAYER</p>
-            
-            <p>© SPACE INVADERS PROJECT</p>
+
+            <button id="pause-button" class="pause-button" type="button" tabindex="-1">PAUSAR</button>
         </footer>
 
         <section class="mobile-controls">
-            <button id="left-button" aria-label="Mover para esquerda">◀</button>
-            <button id="shoot-button" aria-label="Atirar">FIRE</button>
-            <button id="right-button" aria-label="Mover para direita">▶</button>
+            <button id="left-button" type="button" tabindex="-1" aria-label="Mover para esquerda">◀</button>
+            <button id="shoot-button" type="button" tabindex="-1" aria-label="Atirar">FIRE</button>
+            <button id="right-button" type="button" tabindex="-1" aria-label="Mover para direita">▶</button>
         </section>
 
     </main>
