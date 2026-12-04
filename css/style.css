@@ -2,11 +2,17 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
 }
 
+html {
+    /* Sem "puxar para atualizar" nem rolagem elástica durante o jogo */
+    overscroll-behavior: none;
+}
 
 body {
     min-height: 100vh;
+    min-height: 100dvh;
     background: #050505;
     color: #00ff66;
     font-family: "Courier New", monospace;
@@ -16,9 +22,18 @@ body {
     align-items: center;
 
     padding: 20px;
+
+    /* Sem zoom por toque duplo e sem selecionar texto ao segurar */
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .game-container {
+    /* Espaço que o cabeçalho, o rodapé e os botões ocupam: o canvas usa o resto */
+    --reserved-height: 215px;
+
     width: 100%;
     max-width: 560px;
     text-align: center;
@@ -54,7 +69,13 @@ body {
 
 .screen-container {
     position: relative;
-    width: 100%;
+
+    /* Nunca mais larga que a tela, nem mais alta do que cabe (proporção 448:512) */
+    width: min(100%, calc((100vh - var(--reserved-height)) * 0.875));
+    width: min(100%, calc((100dvh - var(--reserved-height)) * 0.875));
+    min-width: 240px;
+    margin: 0 auto;
+
     border: 3px solid #00ff66;
     background: #000;
     box-shadow: 0 0 15px #003d19;
@@ -65,6 +86,7 @@ canvas {
     width: 100%;
     height: auto;
     image-rendering: pixelated;
+    touch-action: none;
 }
 
 .game-message {
@@ -76,17 +98,54 @@ canvas {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 20px;
+    gap: 16px;
     padding: 15px;
+    overflow: hidden;
+}
+
+/* Pausa e fim de jogo: o campo continua visível por trás */
+.game-message.is-translucent {
+    background: rgba(0, 0, 0, 0.72);
 }
 
 .game-message h2 {
     font-size: clamp(18px, 5vw, 28px);
+    text-shadow: 0 0 10px #00ff66;
 }
 
 .game-message p {
     font-size: 12px;
     text-align: center;
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.menu-help {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border: 1px solid #006b2b;
+}
+
+.menu-help .help-points {
+    margin-top: 6px;
+    color: #ffffff;
+}
+
+/* Instruções do teclado no computador, dos botões no celular */
+.help-touch {
+    display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .help-keyboard {
+        display: none;
+    }
+
+    .help-touch {
+        display: block;
+    }
 }
 
 button {
@@ -99,35 +158,91 @@ button {
     cursor: pointer;
 }
 
-button:hover {
+button:focus-visible {
+    outline: 2px dashed #ffffff;
+    outline-offset: 3px;
+}
+
+/* No celular o "hover" fica grudado depois do toque, por isso só vale com mouse */
+@media (hover: hover) {
+    button:hover {
+        background: #00ff66;
+        color: #000;
+    }
+}
+
+button:active,
+button.is-pressed {
     background: #00ff66;
     color: #000;
 }
 
 .game-footer {
-    margin-top: 18px;
+    margin-top: 14px;
     font-size: 11px;
     line-height: 2;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.pause-button {
+    padding: 6px 12px;
+    font-size: 11px;
 }
 
 .mobile-controls {
     display: flex;
     justify-content: space-between;
     gap: 15px;
-    margin-top: 20px;
+    margin-top: 14px;
 }
 
 .mobile-controls button {
     flex: 1;
-    min-height: 55px;
+    min-height: 60px;
     font-size: 18px;
     touch-action: none;
     user-select: none;
 }
 
-@media (min-width: 768px) {
+/* Com mouse e teclado os botões na tela não são necessários */
+@media (hover: hover) and (pointer: fine) {
     .mobile-controls {
         display: none;
+    }
+
+    .game-container {
+        --reserved-height: 190px;
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 10px;
+    }
+
+    .game-header h1 {
+        letter-spacing: 3px;
+        margin-bottom: 10px;
+    }
+
+    .score-board {
+        margin-bottom: 8px;
+    }
+
+    .score-board strong {
+        font-size: 17px;
+    }
+
+    .game-container {
+        --reserved-height: 250px;
+    }
+
+    .game-message {
+        gap: 10px;
     }
 }
 
@@ -142,5 +257,12 @@ button:hover {
 
     .game-footer {
         margin-top: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
     }
 }

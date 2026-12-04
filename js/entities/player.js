@@ -19,6 +19,25 @@ export class Player {
         // Estado dos controles (ligado/desligado por quem controla a nave)
         this.movingLeft = false;
         this.movingRight = false;
+
+        // Passos restantes de invulnerabilidade (0 = pode ser atingida)
+        this.invulnerableSteps = 0;
+    }
+
+    // Volta ao centro e remove a invulnerabilidade (início de uma partida).
+    // Os controles não são mexidos: se uma tecla estiver pressionada, continua valendo.
+    reset() {
+        this.x = (this.canvas.width - this.width) / 2;
+        this.invulnerableSteps = 0;
+    }
+
+    isInvulnerable() {
+        return this.invulnerableSteps > 0;
+    }
+
+    // Chamada quando a nave é atingida: começa o período de proteção
+    hit() {
+        this.invulnerableSteps = CONFIG.PLAYER_INVULNERABLE_STEPS;
     }
 
     // Atualiza a posição a cada quadro
@@ -39,6 +58,10 @@ export class Player {
         if (this.x + this.width > this.canvas.width) {
             this.x = this.canvas.width - this.width;
         }
+
+        if (this.invulnerableSteps > 0) {
+            this.invulnerableSteps--;
+        }
     }
 
     // Cria um projétil saindo do canhão (centro da nave, no topo)
@@ -48,8 +71,13 @@ export class Player {
         return new Projectile(x, this.y);
     }
 
-    // Desenha a nave com retângulos (pixel art simples)
+    // Desenha a nave com retângulos (pixel art simples).
+    // Enquanto está invulnerável, pisca (some e aparece a cada 6 passos).
     draw(ctx) {
+        if (this.isInvulnerable() && Math.floor(this.invulnerableSteps / 6) % 2 === 0) {
+            return;
+        }
+
         ctx.fillStyle = CONFIG.PLAYER_COLOR;
 
         // Canhão
