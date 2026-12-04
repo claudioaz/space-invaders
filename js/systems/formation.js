@@ -1,16 +1,20 @@
 import { CONFIG } from "../config.js";
 import { Alien } from "../entities/alien.js";
 import { Projectile } from "../entities/projectile.js";
+import { getWaveSettings } from "./waves.js";
 
 // Tipo de alienígena de cada linha, de cima para baixo (como no original):
-// 1 linha de lulas, 2 de caranguejos e 2 de polvos.
-const ROW_TYPES = [0, 1, 1, 2, 2];
+// 1 linha de lulas, 2 de caranguejos e polvos nas demais. A sexta linha
+// (que aparece nas fases mais avançadas) também é de polvos.
+const ROW_TYPES = [0, 1, 1, 2, 2, 2];
 
 // Cria todos os alienígenas em grade e devolve a lista.
-function createAliens() {
+// startY: altura da primeira linha (cada fase começa mais baixa).
+// rows: quantas linhas a formação tem nesta fase.
+function createAliens(startY, rows) {
     const aliens = [];
 
-    for (let row = 0; row < CONFIG.ALIEN_ROWS; row++) {
+    for (let row = 0; row < rows; row++) {
         for (let col = 0; col < CONFIG.ALIEN_COLUMNS; col++) {
             const alien = new Alien(0, 0, ROW_TYPES[row]);
 
@@ -20,7 +24,7 @@ function createAliens() {
 
             // Cada alienígena fica centralizado na sua célula da grade
             const cellX = CONFIG.ALIEN_START_X + col * CONFIG.ALIEN_CELL_WIDTH;
-            const cellY = CONFIG.ALIEN_START_Y + row * CONFIG.ALIEN_CELL_HEIGHT;
+            const cellY = startY + row * CONFIG.ALIEN_CELL_HEIGHT;
 
             alien.x = cellX + (CONFIG.ALIEN_CELL_WIDTH - alien.width) / 2;
             alien.y = cellY;
@@ -34,10 +38,12 @@ function createAliens() {
 
 // Formação: o grupo de alienígenas que se move junto, como no original.
 // Ela não anda a cada quadro: anda em "passos", um de cada vez, e o
-// intervalo entre os passos diminui quando restam menos alienígenas.
+// intervalo entre os passos diminui quando restam menos alienígenas
+// e também a cada fase.
 export class Formation {
-    constructor() {
-        this.aliens = createAliens();
+    constructor(startY = CONFIG.ALIEN_START_Y, wave = 1) {
+        this.settings = getWaveSettings(wave);
+        this.aliens = createAliens(startY, this.settings.rows);
 
         this.direction = 1;   // 1 = direita, -1 = esquerda
         this.frame = 0;       // quadro de animação atual (0 ou 1)
@@ -47,6 +53,12 @@ export class Formation {
     // Alienígenas que ainda não foram atingidos
     getAlive() {
         return this.aliens.filter((alien) => alien.alive);
+    }
+
+    // Verdadeiro se algum alienígena vivo já chegou à altura limitY
+    // (usado para saber se eles invadiram a posição da nave).
+    hasInvaded(limitY) {
+        return this.getAlive().some((alien) => alien.y + alien.height >= limitY);
     }
 
     // Alienígenas que podem atirar: só o da frente (o mais baixo vivo)
@@ -68,8 +80,8 @@ export class Formation {
     // Chamada a cada quadro: às vezes devolve um tiro novo, ou null.
     // activeShots = quantos tiros inimigos já estão na tela.
     tryShoot(activeShots) {
-        if (activeShots >= CONFIG.ENEMY_MAX_SHOTS) return null;
-        if (Math.random() > CONFIG.ENEMY_FIRE_CHANCE) return null;
+        if (activeShots >= this.settings.maxShots) return null;
+        if (Math.random() > this.settings.fireChance) return null;
 
         const shooters = this.getShooters();
 
@@ -89,31 +101,39 @@ export class Formation {
             y,
             1,
             CONFIG.ENEMY_PROJECTILE_COLOR,
-            CONFIG.ENEMY_PROJECTILE_SPEED
+            this.settings.shotSpeed
         );
     }
 
     // Quadros de espera entre um passo e o próximo:
     // quanto menos alienígenas, menor a espera, e mais rápido o grupo anda.
+    // Fases mais altas multiplicam a espera por um fator menor que 1.
     getStepInterval(aliveCount) {
         return Math.max(
             CONFIG.FORMATION_MIN_INTERVAL,
-            Math.round(aliveCount * CONFIG.FORMATION_FRAMES_PER_ALIEN)
+            Math.round(
+                aliveCount *
+                CONFIG.FORMATION_FRAMES_PER_ALIEN *
+                this.settings.speedFactor
+            )
         );
     }
 
-    // Chamada a cada quadro do jogo
+    // Chamada a cada quadro do jogo.
+    // Devolve true no quadro em que a formação deu um passo (para o som).
     update() {
         const alive = this.getAlive();
 
-        if (alive.length === 0) return;
+        if (alive.length === 0) return false;
 
         this.timer++;
 
-        if (this.timer < this.getStepInterval(alive.length)) return;
+        if (this.timer < this.getStepInterval(alive.length)) return false;
 
         this.timer = 0;
         this.step(alive);
+
+        return true;
     }
 
     // Um passo do grupo: anda de lado ou, na borda, desce e inverte

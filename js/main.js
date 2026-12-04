@@ -3,6 +3,7 @@ import { Player } from "./entities/player.js";
 import { Formation } from "./systems/formation.js";
 import { findHitAlien, rectsOverlap } from "./systems/collision.js";
 import { getAlienPoints, loadHighScore, saveHighScore } from "./systems/scoring.js";
+import { getWaveStartY } from "./systems/waves.js";
 import { updateLives, updateScore, updateHighScore } from "./ui/hud.js";
 
 const canvas = document.getElementById("game-canvas");
@@ -12,7 +13,11 @@ const startButton = document.getElementById("start-button");
 const gameMessage = document.getElementById("game-message");
 
 const player = new Player(canvas);
-const formation = new Formation();
+let wave = 1;
+let formation = new Formation(getWaveStartY(wave));
+
+// Passos de lógica restantes do aviso "FASE n" (a formação espera)
+let transitionTimer = 0;
 
 // Como no original, só pode haver um tiro do jogador na tela por vez
 let projectile = null;
@@ -112,10 +117,37 @@ function updateEnemyProjectiles() {
     }
 }
 
+// Começa a próxima fase: formação nova, mais baixa, e tiros limpos
+function startNextWave() {
+    wave++;
+
+    formation = new Formation(getWaveStartY(wave));
+    projectile = null;
+    enemyProjectiles = [];
+
+    transitionTimer = CONFIG.WAVE_BANNER_STEPS;
+}
+
 // Lógica: muda o estado do jogo
 function update() {
     player.update();
+
+    // Entre fases só a nave se mexe, enquanto o aviso aparece
+    if (transitionTimer > 0) {
+        transitionTimer--;
+        return;
+    }
+
     formation.update();
+
+    // Os alienígenas chegaram à altura da nave: invasão, fim de jogo
+    if (formation.hasInvaded(player.y)) {
+        lives = 0;
+        updateLives(lives);
+        gameRunning = false;
+        return;
+    }
+
     updateEnemyProjectiles();
 
     if (projectile) {
@@ -135,6 +167,11 @@ function update() {
             }
         }
     }
+
+    // Todos os alienígenas destruídos: próxima fase
+    if (formation.getAlive().length === 0) {
+        startNextWave();
+    }
 }
 
 // Visual: desenha o estado atual
@@ -150,6 +187,19 @@ function draw() {
 
     if (projectile) {
         projectile.draw(ctx);
+    }
+
+    // Fase atual, num canto
+    ctx.fillStyle = CONFIG.PLAYER_COLOR;
+    ctx.textAlign = "left";
+    ctx.font = "12px monospace";
+    ctx.fillText(`FASE ${wave}`, 8, CONFIG.HEIGHT - 8);
+
+    // Aviso no início de cada fase
+    if (transitionTimer > 0) {
+        ctx.textAlign = "center";
+        ctx.font = "24px monospace";
+        ctx.fillText(`FASE ${wave}`, CONFIG.WIDTH / 2, 340);
     }
 }
 
@@ -198,6 +248,9 @@ function startGame() {
     lastTime = 0;
     accumulator = 0;
 
+    // A primeira fase também começa com o aviso
+    transitionTimer = CONFIG.WAVE_BANNER_STEPS;
+
     requestAnimationFrame(gameLoop);
 }
 
@@ -216,8 +269,8 @@ document.addEventListener("keydown", (event) => {
     if (event.code === "Space") {
         event.preventDefault();
 
-        // Só atira com o jogo ativo e sem outro tiro na tela
-        if (gameRunning && !projectile) {
+        // Só atira com o jogo ativo, sem aviso de fase e sem outro tiro na tela
+        if (gameRunning && transitionTimer === 0 && !projectile) {
             projectile = player.shoot();
         }
     }
