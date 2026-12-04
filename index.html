@@ -6,6 +6,15 @@
 
     <meta name="theme-color" content="#000000">
 
+    <!-- Instalável como app e jogável offline (PWA) -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Invaders">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
     <title>Space Invaders</title>
 
     <link rel="stylesheet" href="css/style.css">
@@ -80,6 +89,16 @@
     </main>
 
     <script type="module" src="js/main.js"></script>
+
+    <script>
+        // Registra o service worker (guarda o jogo para funcionar sem internet).
+        // Se o navegador não suportar ou falhar, o jogo continua normal, só online.
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("sw.js").catch(() => {});
+            });
+        }
+    </script>
 
 </body>
 </html>
